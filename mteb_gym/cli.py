@@ -46,7 +46,13 @@ def _corpus_and_queries(ap: argparse.ArgumentParser) -> None:
         "--doc-chars",
         type=int,
         default=None,
-        help="characters of each document shown to the generator and the judge (default: 16000, or 4000 judging pairwise)",
+        help="characters of each document shown to the judge (default: 16000, or 4000 judging pairwise)",
+    )
+    ap.add_argument(
+        "--generator-doc-chars",
+        type=int,
+        default=None,
+        help="characters of each document shown to the generator (default: 16000); part of the query set's identity",
     )
     ap.add_argument("--n-queries", type=int, default=100)
     ap.add_argument("--seed", type=int, default=0)
@@ -158,6 +164,7 @@ def main(argv: list[str] | None = None) -> None:
         seed=args.seed,
         filter_queries=args.filter,
         doc_chars=args.doc_chars,
+        generator_doc_chars=args.generator_doc_chars,
         cache_folder=args.cache_folder,
         embedding_cache=args.embedding_cache,
         max_seq_length=args.max_seq_length,

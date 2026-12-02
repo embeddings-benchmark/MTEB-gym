@@ -114,7 +114,8 @@ gym.run(..., embedding_cache="path/to/vectors")
 | `pairs_per_query` | All pairs | Pairwise: judge this many random model pairs per query instead |
 | `n_queries` | `100` | Queries to generate or sample |
 | `top_k` | `10` | Documents judged per query |
-| `doc_chars` | `None` | Characters of each document shown: 16,000, with a pairwise judge on 4,000 |
+| `doc_chars` | `None` | Characters of each document shown to the judge: 16,000, or 4,000 judging pairwise |
+| `generator_doc_chars` | `None` | Characters of each document shown to the generator: 16,000 |
 | `filter_queries` | `False` | Add an LLM quality filter and deduplication of generated queries |
 | `embedding_cache` | `None` | A folder for each model's vectors |
 | `max_seq_length` | `None` | Cap a model's length. By default, each model runs as `mteb` loads it |

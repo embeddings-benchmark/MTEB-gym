@@ -302,6 +302,7 @@ def predict(
     queries: str | Path | list[str] = "synthetic",
     task_instruction: str | None = None,
     n_queries: int = 100,
+    generator_doc_chars: int | None = None,
     doc_chars: int | None = None,
     seed: int = 0,
     filter_queries: bool = False,
@@ -318,6 +319,8 @@ def predict(
     and the GPU is returned to the operating system between them. `run()` then finds every
     prediction file already written and only judges. Arguments that decide the query set must match
     the later `run()`, since predictions are stored per query set, and `max_seq_length`, since they are stored per cap.
+    `generator_doc_chars` is one of them; `doc_chars` is the judge's, which this function does not run, so it changes
+    nothing here and is accepted only so the same arguments can be passed to both.
 
     Returns:
         The path of mteb's prediction file.
@@ -341,7 +344,7 @@ def predict(
         seed=seed,
         filter_queries=filter_queries,
         workers=workers,
-        doc_chars=doc_chars or DOC_CHARS,
+        doc_chars=generator_doc_chars or DOC_CHARS,
         show_progress_bar=show_progress_bar,
     )
     qset = resolve_queries(corp, cache, queries, gen, n_queries, seed)
@@ -371,6 +374,7 @@ def run(
     n_queries: int = 100,
     top_k: int = 10,
     doc_chars: int | None = None,
+    generator_doc_chars: int | None = None,
     pairs_per_query: int | None = None,
     judging: str = "pointwise",
     seed: int = 0,
@@ -399,8 +403,11 @@ def run(
             mteb_gym.TASK_INSTRUCTIONS has one for each of a set of MTEB tasks.
         n_queries: Queries to generate.
         top_k: Documents judged per query.
-        doc_chars: Characters of each document shown to the generator and the judge. Defaults to 16000, with a pairwise
-            judge on 4000, since a comparison shows 2 * top_k documents, which costs far more per call.
+        doc_chars: Characters of each document shown to the judge. Defaults to 16000, or 4000 judging pairwise, since a
+            comparison shows 2 * top_k documents, which costs far more per call. It never changes the query set, so
+            pointwise and pairwise runs, at any length, judge the same generated queries.
+        generator_doc_chars: Characters of each document shown to the generator. Defaults to 16000. Part of the
+            generated query set's identity.
         pairs_per_query: Pairwise judging: judge only this many random model pairs per query; all pairs by default.
         judging: "pointwise" grades every pooled document once (0-5) and ranks models by nDCG@top_k over the grades;
             "pairwise" compares the models' lists and ranks with Bradley-Terry.
@@ -441,7 +448,6 @@ def run(
         logger.info(
             "no task_instruction: natural queries and plain relevance; a sentence describing the retrieval task helps"
         )
-    gen_doc_chars = doc_chars or DOC_CHARS
     doc_chars = doc_chars or (PAIRWISE_DOC_CHARS if judging == "pairwise" else DOC_CHARS)
     gen = QueryGenerator(
         cast(ChatClient, gen_client),
@@ -450,7 +456,7 @@ def run(
         seed=seed,
         filter_queries=filter_queries,
         workers=workers,
-        doc_chars=gen_doc_chars,
+        doc_chars=generator_doc_chars or DOC_CHARS,
         show_progress_bar=show_progress_bar,
     )
 
