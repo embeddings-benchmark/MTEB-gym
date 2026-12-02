@@ -540,6 +540,37 @@ def test_a_pairwise_run_shows_the_generator_and_the_judge_the_pairwise_limit(tmp
     assert rec["config"]["task_instruction"] is None and rec["config"]["gen_filter"] is False
 
 
+def test_the_judges_length_never_changes_the_generated_queries(tmp_path):
+    """A pairwise run with its own judge length judges the queries a pointwise run generated; only the generator's
+    own length makes a new set."""
+    from mteb_gym import MockLLM, run
+
+    docs = tmp_path / "docs"
+    docs.mkdir()
+    for did, text in make_corpus(8).items():
+        (docs / f"{did}.txt").write_text(text)
+
+    def query_set(**kw):
+        return run(
+            docs,
+            ["mteb/baseline-bm25s", "sentence-transformers/all-MiniLM-L6-v2"],
+            MockLLM(),
+            generator=MockLLM(),
+            n_queries=2,
+            output_folder=tmp_path / "out",
+            cache_folder=tmp_path / "cache",
+            workers=1,
+            **kw,
+        ).record["config"]
+
+    base = query_set()
+    pairwise = query_set(judging="pairwise", doc_chars=500)
+    assert pairwise["query_set"] == base["query_set"] and pairwise["doc_chars"] == 500
+    assert pairwise["gen_doc_chars"] == base["gen_doc_chars"] == 16000
+    other = query_set(generator_doc_chars=300)
+    assert other["query_set"] != base["query_set"] and other["gen_doc_chars"] == 300
+
+
 def test_the_sentence_reaches_the_generator_and_the_judge(tmp_path):
     from mteb_gym import run
 
